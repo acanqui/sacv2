@@ -95,7 +95,7 @@ $nuri=strtoupper($nuri);
                     <!--<i  style="font-size: 20px; color: black;" class="fa fa-search"></i>-->
                     
                   <center>
-                    B&uacute;squeda de NURI/NUR: <b><?=$nuri?></b>.
+                    B&uacute;squeda de Hoja de Ruta: <b><?=$nuri?></b>.
                   </center>
                 </h3>
               </div>
@@ -208,7 +208,7 @@ $nuri=strtoupper($nuri);
                             }
                              ?>
              <center>
-              <h5 style="color:#0174DF; font-weight: bold;"><b><u>NUR/NURI <?=$principal?></u></b></h5><br>
+              <h5 style="color:#0174DF; font-weight: bold;"><b><u>HOJA DE RUTA <?=$principal?></u></b></h5><br>
              </center>
               <b style="font-size:14px; color:#0B3861;"><?=$nuri?></b>
               <div style="width: 100%; text-align: right;">
@@ -406,7 +406,7 @@ $nuri=strtoupper($nuri);
           
         <br>    
         <span class="bg-red" style="font-size:9pt; ">
-          <b style="color:black;"><?=$nuri?> <u>OFICIAL</u></b>
+          <b style="color:black;"><?=$nuri?> <u>ORIGINAL</u></b>
         </span>
               <i class="fa fa-commenting " style="background-color: #0080FF; color: white;"></i>
 
@@ -502,44 +502,53 @@ $nuri=strtoupper($nuri);
                 <!-- ############################################################### -->
                 
                 <?php
-                        $dataReader=Seguimientos::getSearchNuri($nuri,1);
-                  $i=0;
-                        foreach($dataReader as $row) {
+                          $dataReader=Seguimientos::getSeguimientoHojaRuta($nuri,1);
+                          $i=0;
+                                foreach($dataReader as $row) {
 
-                        //$total_contrato=$total_contrato+$row['total_contrato'];
-                        if (($row['fk_estado']==1) || $row['fk_estado']==3 ) 
-                  { $icono='<i class="fa fa-hand-peace-o" style="font-size:24px; color:#610B0B;"></i>'; 
-                    $color='font-weight: bold;';
-                    if ($row['confirmado']==1) {  $confirmado=' ';  }
-                    else{ $confirmado='<i style="color:red; font-size:11px;">Sin confirmar</i>'; } //
-                  }
-                        else 
-                  { 
-                    $icono='<i class="fa fa-paw"  style="font-size: 21px;"></i>'; 
-                    $color='';
-                    $confirmado='';
-                  } 
+                                //$total_contrato=$total_contrato+$row['total_contrato'];
+                                if (($row['id_estado_seguimiento']==1) || $row['id_estado_seguimiento']==3 )
+                                  { $icono='<i class="fa fa-hand-peace-o" style="font-size:24px; color:#610B0B;"></i>';
+                                    $color='font-weight: bold;';
+                                    if ($row['confirmado']==1) {  $confirmado=' ';  }
+                                    else{ $confirmado='<i style="color:red; font-size:11px;">Sin confirmar</i>'; } //
+                                  }
+                                        else
+                                  {
+                                    $icono='<i class="fa fa-paw"  style="font-size: 21px;"></i>';
+                                    $color='';
+                                    $confirmado='';
+                                  }
                     ?>
                     <tr>
                         <td rowspan="2">
                             <i  class="fa fa-paw" style="font-size: 21px;"></i>
-                            <?=$row['usuario_origen']?>
+                            <?=$row['nombre_derivado_por']?><br>
+                            <b style="font-size: 6pt; color: #0b3e6f;"><i>(<?=$row['cargo_derivado_por']?>)</i></b><br>
+                            <?=$row['area_derivado']?>
                         </td>   
                         <td rowspan="2">
                             <?=$icono?><!-- codigo para mostrar el icono  -->
-                            <?=$row['usuario_destino']?>
+                            <?=$row['nombre_recibido_por']?><br>
+                            <b style="font-size: 6pt; color: #0b3e6f;"><i>(<?=$row['cargo_recibido_por']?>)</i></b><br>
+                            <?=$row['area_recibido']?>
                         </td>
-                        <td><?=Yii::$app->formatter->asDate($row['f_derivacion'], 'medium')." - ".$row['h_derivacion']?></td>
-                        <td><?=Yii::$app->formatter->asDate($row['f_recepcion'], 'medium')." - ".$row['h_recepcion']?></td>
+                        <td>
+                            <?=$row['fecha_hora_derivacion']?>
+                            <?php //=Yii::$app->formatter->asDate($row['f_derivacion'], 'medium')." - ".$row['h_derivacion']?>
+                        </td>
+                        <td>
+                            <?=$row['fecha_hora_recepcion']?>
+                        </td>
                         <td><?=$row['accion']?></td>
                         <td style="<?=$color?>">
                             <?php
                               
-                              if ($row['fk_estado']==5) {
-                                echo $row['estado']."<br>";
+                              if ($row['id_estado_seguimiento']==5) {
+                                echo $row['estado_seguimiento']."<br>";
                               }
                               else{
-                                echo $row['estado']."<br>";
+                                echo $row['estado_seguimiento']."<br>";
                                 echo $confirmado;
                               }
 
@@ -586,7 +595,7 @@ $nuri=strtoupper($nuri);
         <div class="col-md-12">
           <!-- The time line -->
                   <span class="bg-red" style="font-size:9pt;">
-                    <b style="color:black;"><?=$nuri?> <u>COPIAS DIGITALES</u></b>
+                    <b style="color:black;"><?=$nuri?> <u>COPIAS</u></b>
                   </span>
             <!-- /.timeline-label -->
            
@@ -603,140 +612,89 @@ $nuri=strtoupper($nuri);
                             <div class="table-responsive">
                                <table  id="table_seguimiento" style="font-size:11px; " cellpadding="3" cellspacing="0" width="100%">
                                   <tr>
-              <th style="background-color:#A4A4A4; color:black;">DERIVADO POR:</th>
-                          <th style="background-color:#A4A4A4; color:black;">DERIVADO A:</th>
-                          <th style="background-color:#A4A4A4; color:black;">DESPACHO</th>
-                          <th style="background-color:#A4A4A4; color:black;">RECEPCI&Oacute;N</th>
-                          <th style="background-color:#A4A4A4; color:black;">ACCI&Oacute;N</th>
-                          <th style="background-color:#A4A4A4; color:black;">ESTADO</th>
-                          <th style="background-color:#A4A4A4; color:black;">ADJUNTOS</th>
-                                    </tr>
+                                      <th style="background-color:#A4A4A4; color:black;">DERIVADO POR:</th>
+                                      <th style="background-color:#A4A4A4; color:black;">DERIVADO A:</th>
+                                      <th style="background-color:#A4A4A4; color:black;">DESPACHO</th>
+                                      <th style="background-color:#A4A4A4; color:black;">RECEPCI&Oacute;N</th>
+                                      <th style="background-color:#A4A4A4; color:black;">ACCI&Oacute;N</th>
+                                      <th style="background-color:#A4A4A4; color:black;">ESTADO</th>
+                                      <th style="background-color:#A4A4A4; color:black;">ADJUNTOS</th>
+                                  </tr>
 
-                  <!-- 
-                  //#########################################################  
-                  //codigo para mostrar el historico del nuri
-                  // codigo para mostrar informaicon de la base de datios mysql
-                  // siaco -->
-                  <?php 
-                        /*
-                        $dataReader=Seguimientos::getSeguimientoMYSQL($nuri,0);
-                        $j=0;
-                        foreach($dataReader as $row) {
-                          $j++;
-                          //$total_contrato=$total_contrato+$row['total_contrato'];
-                      ?>  
-                         <tr>
-                          <td rowspan="2">
-                            
-                            <?=$row['nombre_origen']?>
-                          </td> 
-                            <td rowspan="2">
-                              
-                              <?=$row['nombre_destinatario']?>
-                            </td>
-                            <td><?=Yii::app()->dateFormatter->format("dd/MM/y",strtotime($row['fecha_derivacion']))?></td>
-                            <td><?=Yii::app()->dateFormatter->format("dd/MM/y",strtotime($row['fecha_recepcion']))?></td>
-                            <td><?=$row['accion_seguimiento']?></td>
-                            <td> 
-                            <?php
-                              
-                              if ($row['estado']==51) {
-                                echo $row['estado_seguimiento']."<br>";
-                              }
-                              else{
-                                echo $row['estado_seguimiento'];
-                              }
-
-                            ?>
-                          </td>
-                            <td align="center">
-                              <?php
-                              
-                              $adjuntos=$row['adjuntos'];
-
-                              echo $row['adjuntos']."<br>";
-
-                              ?>
-
-
-                            </td>
-                        </tr>
-                        <tr>
-                          <td colspan="5"><b><u>PROVE&Iacute;DO:</u> </b><?=$row['proveido']?></td>
-
-                        </tr>
-                      <?php 
-                  
-                          } //foreach($dataReader as $row) {
-
-                            */
-                        ?>
-
-                  <!-- aqui finaliza el codigo extraido de la base MYSQL -->
-                  <!-- ###################################################### -->
+                             <!-- ###################################################### -->
                                   <?php 
-                        $i=0;
-                                      $dataReader=Seguimientos::getSearchNuri($nuri,0);
+                                      $i=0;
+                                      $dataReader=Seguimientos::getSeguimientoHojaRuta($nuri,0);
                                       foreach($dataReader as $row) {
-                          $i++;
+                                      $i++;
                                         //$total_contrato=$total_contrato+$row['total_contrato'];
                                     ?>  
                                    <tr>
                                     <td rowspan="2">
-                           <div class="numero_copia">
-                              <?php
-                                  if ($row['copia_padre']=='0') { $numero=''; }
-                                  else { $numero=$row['copia_padre']; }
-                                  echo $numero;
-                               ?>
-                            </div>
-                                        <?=$row['usuario_origen']?>
+                                       <div class="numero_copia">
+                                          <?php
+                                              if ($row['copia_padre']=='0') { $numero=''; }
+                                              else { $numero=$row['copia_padre']; }
+                                              echo $numero;
+                                           ?>
+                                       </div>
+                                        <?=$row['nombre_derivado_por']?><br>
+                                        <b style="font-size: 6pt; color: #0b3e6f;"><i>(<?=$row['cargo_derivado_por']?>)</i></b><br>
+                                        <?=$row['area_derivado']?>
                                     </td>   
                                     <td rowspan="2">
-                            <div class="numero_copia">
-                              <?=$row['numero_copia']?>
-                            </div>
+                                            <div class="numero_copia">
+                                              <?=$row['numero_copia']?>
+                                            </div>
 
-                                        <?=$row['usuario_destino']?>
+                                        <?=$row['nombre_recibido_por']?><br>
+                                        <b style="font-size: 6pt; color: #0b3e6f;"><i>(<?=$row['cargo_recibido_por']?>)</i></b><br>
+                                        <?=$row['area_recibido']?>
                                     </td>
-                                    <td><?=Yii::$app->formatter->asDate($row['f_derivacion'], 'medium')." - ".$row['h_derivacion']?></td>
-                                                                <td><?=Yii::$app->formatter->asDate($row['f_recepcion'], 'medium')." - ".$row['h_recepcion']?></td>
+                                    <td>
+<!--                                        --><?php //=Yii::$app->formatter->asDate($row['f_derivacion'], 'medium')." - ".$row['h_derivacion']?>
+                                        <?=$row['fecha_hora_derivacion']?>
+                                    </td>
+                                    <td>
+<!--                                        --><?php //=Yii::$app->formatter->asDate($row['f_recepcion'], 'medium')." - ".$row['h_recepcion']?>
+                                        <?=$row['fecha_hora_recepcion']?>
+                                    </td>
                                     <td><?=$row['accion']?></td>
                                     <td>
-                            <?php
+                                        <?php
+
+                                          if ($row['id_estado_seguimiento']==6) {
+                                            echo $row['estado_seguimiento']."<br>";
+                                            $confirmado=' ';
+                                          }
+                                          else{
+                                            echo $row['estado_seguimiento'];
+                                            if ($row['confirmado']==1) {  $confirmado=' ';  }
+                                          else{ $confirmado='<br> <i style="color:red; font-size:11px;">Sin confirmar</i>'; }
+
+                                          }
+
+                                          echo $confirmado;
+
+                                        ?>
                               
-                              if ($row['fk_estado']==6) {
-                                echo $row['estado']."<br>";
-                                $confirmado=' ';
-                              }
-                              else{
-                                echo $row['estado'];
-                                if ($row['confirmado']==1) {  $confirmado=' ';  }
-                              else{ $confirmado='<br> <i style="color:red; font-size:11px;">Sin confirmar</i>'; } 
-
-                              }
-
-                              echo $confirmado;
-
-                            ?>
-                              
-                        </td>
+                                    </td>
                                     <td>
-                            <?php 
-                    
-                    
-                          if (Seguimientos::countSeguimientoHojaRuta($row['id_seguimiento'])>0) { 
+                                        <?php
 
-                              $dataReader=Seguimientos::getCiteHojaRuta($row['id_seguimiento']);
-                              foreach($dataReader as $row2) {
-                                echo $row2['codigo']."<br>";
-                              } // fin foreach
-                          } // fin if
-                          else{
-                             echo ""; 
-                          }
-                          ?>        
-                        </td>
+
+                                          if (Seguimientos::countSeguimientoHojaRuta($row['id_seguimiento'])>0) {
+
+                                              $dataReader=Seguimientos::getCiteHojaRuta($row['id_seguimiento']);
+                                              foreach($dataReader as $row2) {
+                                                echo $row2['codigo']."<br>";
+                                              } // fin foreach
+                                          } // fin if
+                                          else{
+                                             echo "";
+                                          }
+                                        ?>
+                                    </td>
                                 </tr>
                                 <tr>
                                     <td colspan="5"><b><u>PROVE&Iacute;DO:</u> </b><?=$row['proveido']?></td>

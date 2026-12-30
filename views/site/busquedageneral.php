@@ -54,7 +54,7 @@ $this->params['breadcrumbs'][] = 'Búsqueda General';
         <b>La b&uacute;squeda se realizar&aacute; en los siguientes campos:</b>
         <br>
         <lu>
-            <li>NURI </li>
+            <li>HOJA DE RUTA</li>
             <li>CITE </li>
             <li>Nombre destino </li>
             <li>Cargo destino</li>

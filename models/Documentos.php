@@ -224,7 +224,7 @@ class Documentos extends \yii\db\ActiveRecord
                             }
             }
             else{
-                    return "<b style='color:#37484F;'>Sin NUR/NURI</b>";
+                    return "<b style='color:#8a1a0a;'>Sin H. R.</b>";
             }
 
     }// fin function

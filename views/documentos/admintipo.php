@@ -16,6 +16,49 @@ use app\models\Documentos;
 //$this->title = 'Documentos';
 $this->params['breadcrumbs'][] = 'Administración de documentos';
 
+
+use kartik\widgets\Growl;
+if (Yii::$app->session->getFlash('success')){
+    echo Growl::widget([
+            'type' => Growl::TYPE_SUCCESS,
+            'title' => '<b>REGISTRO CORRECTO</b>',
+            'icon' => 'glyphicon glyphicon-ok-circle',
+        //'body' => 'You successfully read this important alert message.',
+            'body' => Yii::$app->session->getFlash('success'),
+            'showSeparator' => true,
+            'delay' => 0,
+            'pluginOptions' => [
+                    'showProgressbar' => true,
+                    'placement' => [
+                            'from' => 'top',
+                            'align' => 'right',
+                    ],
+                    'timer'=>1700,
+            ]
+    ]);
+}
+
+if (Yii::$app->session->getFlash('error')){
+    echo Growl::widget([
+            'type' => Growl::TYPE_DANGER,
+            'title' => '<b>ERROR DE REGISTRO</b>',
+            'icon' => 'glyphicon glyphicon-remove-circle',
+        //'body' => 'Change a few things up and try submitting again.',
+            'body' => Yii::$app->session->getFlash('error'),
+            'showSeparator' => true,
+            'delay' => 4500,
+            'pluginOptions' => [
+                    'showProgressbar' => true,
+                    'placement' => [
+                            'from' => 'top',
+                            'align' => 'right',
+                    ],
+                    'timer'=>1700,
+            ]
+    ]);
+}
+
+
 use kartik\dialog\Dialog;
 echo Dialog::widget([
    'options' => [
@@ -35,6 +78,7 @@ echo Dialog::widget([
 .grid-view table thead a {
     color: #222D32;
 }
+
 </style>
 
 <div class="row">
@@ -87,7 +131,7 @@ echo Dialog::widget([
             //'fk_tipo_documento',
             //'codigo',
             [
-                'label'=>'NUR/NURI',
+                'label'=>'Hoja de Ruta',
                 'attribute'=>'activo',
                 'format'=>'html',
                 
@@ -186,31 +230,55 @@ echo Dialog::widget([
             //'fk_orden_pago_suic',
             //'carpeta_pago',
 
-            [
-              'class' => 'yii\grid\ActionColumn',
-              'header' => 'Opciones',
-              'headerOptions' => ['style' => 'width: 110px;'],
-              'contentOptions'=>['style'=>' border: 1px solid #BEBFC1;'],
-              'template' => '{asignarnuevocite}',
-                    'buttons'=>[
-                                
-                        'asignarnuevocite'=>function($url, $model){
-                            
-                                return Html::a(
-                                        '<span class="btn  btn-sm btn-block btn-warning">
-                                            <span class="glyphicon glyphicon-plus-sign" style="font-size: 11pt;"></span> Nuevo <b>CITE</b><span>',
-                                        $url, ['title'=>'Nuevo CITE', 'data' => [ 'confirm' => Yii::t('app', '¿Esta seguro que desea generar un nuevo <b>CITE</b>?'), 'method' => 'post', ] ]
-                                    );            
-                                                    
-                        },
-                    ],
-                    'urlCreator'=>function($action, $model, $key, $index){
-                        
-                            if($action=='asignarnuevocite'){
-                               return yii\helpers\Url::to(['asignarnuevocite', 'id_documento'=>$key]); 
+                [
+                        'class' => 'yii\grid\ActionColumn',
+                        'header' => 'Opciones',
+                        'headerOptions' => ['style' => 'width: 110px;'],
+                        'contentOptions' => ['style' => 'border: 1px solid #BEBFC1;'],
+                        'template' => '{asignarnuevocite} {anularcite}',
+                        'buttons' => [
+                                'asignarnuevocite' => function ($url, $model) {
+                                    return Html::a(
+                                            '<span class="glyphicon glyphicon-plus-sign" style="font-size: 11pt;"></span> Nuevo <b>CITE</b>',
+                                            $url,
+                                            [
+                                                    'class' => 'btn btn-sm btn-block btn-warning',
+                                                    'style' => 'margin-bottom: 5px;',
+                                                    'title' => 'Nuevo CITE',
+                                                    'data' => [
+                                                            'confirm' => Yii::t('app', '¿Está seguro que desea generar un nuevo <b>CITE</b>?'),
+                                                            'method' => 'post',
+                                                    ],
+                                            ]
+                                    );
+                                },
+                                'anularcite' => function ($url, $model) {
+                                    if (!$model->verificarasigandonuri($model->id_documento)) {
+                                        return Html::a(
+                                                '<span class="glyphicon glyphicon-remove" style="font-size: 11pt;"></span> Anular <b>CITE</b>',
+                                                $url,
+                                                [
+                                                        'class' => 'btn btn-sm btn-block btn-danger',
+                                                        'title' => 'Anular CITE',
+                                                        'data' => [
+                                                                'confirm' => Yii::t('app', '¿Está seguro que desea anular el CITE: <b>' . $model->codigo . '</b>?'),
+                                                                'method' => 'post',
+                                                        ],
+                                                ]
+                                        );
+                                    }
+                                    return '';
+                                },
+                        ],
+                        'urlCreator' => function ($action, $model, $key, $index) {
+                            if ($action == 'asignarnuevocite') {
+                                return yii\helpers\Url::to(['asignarnuevocite', 'id_documento' => $key]);
                             }
-                    }  
-            ], // fin array buttons
+                            if ($action == 'anularcite') {
+                                return yii\helpers\Url::to(['anularcite', 'id_documento' => $key]);
+                            }
+                        },
+                ],
             [
               'class' => 'yii\grid\ActionColumn',
               'header' => 'Opciones',

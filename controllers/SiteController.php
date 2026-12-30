@@ -30,6 +30,11 @@ class SiteController extends Controller
                         'allow' => true,
                         'roles' => ['@'],
                     ],
+                    [
+                        'actions' => ['logout', 'index', 'verificar-nuevos'], // <-- Agrégalo aquí
+                        'allow' => true,
+                        'roles' => ['@'],
+                    ],
                 ],
             ],
             'verbs' => [
@@ -308,6 +313,168 @@ class SiteController extends Controller
         $model = Areas::findOne($id);
         return $this->render('menudocumentosarchivo',['model'=>$model,]);
     }
+
+
+
+
+
+
+
+
+
+
+    public function enviarCorreo($destinatario, $asunto, $cuerpoHtml)
+    {
+        try {
+            $enviado = Yii::$app->mailer->compose()
+                ->setFrom(['sac@eecgnv.gob.bo' => 'Sistema S.A.C.'])
+                ->setTo($destinatario)
+                ->setSubject($asunto)
+                ->setHtmlBody($cuerpoHtml)
+            // ->attach('/ruta/al/archivo/cite_adjunto.pdf') // Opcional: si quieres adjuntar algún CITE o documento
+            ->send();
+
+            return $enviado;
+        } catch (\Exception $e) {
+            // Opcional: puedes registrar el error en los logs de Yii
+
+            /*Yii::error("Error al enviar correo a {$destinatario}: " . $e->getMessage(), __METHOD__);
+            return false;*/
+            // ¡Esto mostrará el error exacto en pantalla para depurar!
+            throw new \yii\web\ServerErrorHttpException("Error detallado SMTP: " . $e->getMessage());
+
+        }
+    }
+
+    /**
+     * Ejemplo de acción para probar el envío (ej. Notificar ticket de soporte o CITE)
+     */
+    public function actionProbarEnvio()
+    {
+        $emailDestino = "acanqui@eecgnv.gob.bo";
+        $asunto = "Notificación S.A.C. - Su solicitud ha sido registrada";
+
+        $mensajeHtml = "
+            <h3>Estimado usuario,</h3>
+            <p>Le informamos que su solicitud en el Sistema de Correspondencia (S.A.C.) ha sido procesada exitosamente.</p>
+            <p>Atentamente,<br><strong>Área de Gestión Documental</strong></p>
+        ";
+
+        $resultado = $this->enviarCorreo($emailDestino, $asunto, $mensajeHtml);
+
+        if ($resultado) {
+            Yii::$app->session->setFlash('success', '¡El correo fue enviado correctamente!');
+        } else {
+            Yii::$app->session->setFlash('error', 'No se pudo enviar el correo electrónico.');
+        }
+
+        return $this->redirect(['index']);
+    }
+
+
+
+    /** CODIGO PARA ENVIAR NOTIFICACIONES POR WHATSAPP **/
+    public static function enviarNotificacionWhatsapp($celular, $mensaje)
+    {
+        // Limpia espacios, guiones o signos '+' y agrega 591 si son 8 dígitos
+        $numero = preg_replace('/[^0-9]/', '', $celular);
+        if (strlen($numero) === 8) {
+            $numero = '591' . $numero;
+        }
+
+        $url = 'http://localhost:3005/api/sendText';
+        $apiKey = '0b67d2af542849b29d4660bd7a0340a7';
+
+        $payload = [
+            'chatId'  => $numero . '@c.us',
+            'text'    => $mensaje,
+            'session' => 'default',
+        ];
+
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Content-Type: application/json',
+            'X-Api-Key: ' . $apiKey,
+        ]);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 5); // Evita retrasos si Docker está apagado
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        return ($httpCode === 200 || $httpCode === 201);
+    }
+
+
+    // NOTIFICACIONES NATIVAS
+    public function actionVerificarNuevos()
+    {
+        \Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        // 1. Evitar errores si la sesión expiró
+        if (\Yii::$app->user->isGuest) {
+            return ['status' => 'guest', 'notificaciones' => []];
+        }
+
+        //$userId = \Yii::$app->user->id_usuario;
+        $userId = \Yii::$app->user->identity->id_usuario;
+        $ultimoId = (int) \Yii::$app->request->get('ultimo_id', 0);
+
+        // Obtenemos el contador exacto de la Bandeja de Entrada
+        $totalBandeja = (int) \app\models\Seguimientos::totalquedebenllegar($userId);
+
+        // 2. Primera carga: sincroniza el último ID actual sin disparar alertas viejas
+        if ($ultimoId === 0) {
+            $maxId = \app\models\Seguimientos::find()
+                ->where([
+                    'derivado_a' => $userId,
+                    'confirmado' => 1,
+                    'activo' => 1,
+                    'fk_estado' => 3,
+                ])
+                ->max('id_seguimiento');
+
+            return [
+                'status' => 'init',
+                'ultimo_id' => (int) ($maxId ?? 0),
+                'total_bandeja' => $totalBandeja,
+                'notificaciones' => [],
+            ];
+        }
+
+        // 3. Consulta los trámites nuevos posteriores al último ID notificado
+        $nuevos = \app\models\Seguimientos::find()
+            ->where(['derivado_a' => $userId])
+            ->andWhere(['>', 'id_seguimiento', $ultimoId])
+            ->andWhere(['confirmado' => 1, 'activo' => 1,  'fk_estado' => 3])
+            ->orderBy(['id_seguimiento' => SORT_ASC])
+            ->all();
+
+        $resultado = [];
+        foreach ($nuevos as $item) {
+            // Si tienes relación con el usuario que deriva (ej: $item->usuarioOrigen->nombre), úsala aquí
+            $remitente = $item->derivado_por ?? 'Derivación';
+            $proveido = !empty($item->proveido) ? $item->proveido : 'Sin proveído';
+
+            $resultado[] = [
+                'id' => (int) $item->id_seguimiento,
+                'titulo' => 'Nueva derivación - SAC (' . $item->codigo . ')',
+                'mensaje' => "Se le ha derivado la hoja de ruta " . $item->codigo . ".\nProveído: " . $proveido,
+                'url' => \yii\helpers\Url::to(['seguimientos/ver', 'id' => $item->id_seguimiento], true),
+            ];
+        }
+
+        return [
+            'status' => 'ok',
+            'total_bandeja' => $totalBandeja,
+            'notificaciones' => $resultado,
+        ];
+    }
+
+
     
  
     /*   public function actionDocumentosdata() {

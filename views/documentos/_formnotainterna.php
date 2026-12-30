@@ -14,6 +14,10 @@ use app\models\Usuarios;
 use app\models\Listaderivacion;
 use kartik\editors\Summernote;
 
+use yii\web\JsExpression;
+
+use yii\db\Query;
+
 /* @var $this yii\web\View */
 /* @var $model app\models\Documentos */
 /* @var $form yii\widgets\ActiveForm */
@@ -80,16 +84,100 @@ function via(valor1, valor2){
     </div>
 </div>
 
+<?php
+
+$this->registerCss("
+    /* 1. Altura automática para el select simple (destinatario) */
+    .select2-container--krajee-bs3 .select2-selection--single, 
+    .select2-container--krajee .select2-selection--single {
+        height: auto !important;
+        min-height: 42px;
+    }
+    .select2-container--krajee .select2-selection--single .select2-selection__rendered {
+        white-space: normal;
+        line-height: 1.3;
+        padding-top: 5px;
+        padding-bottom: 5px;
+    }
+
+    /* 2. Altura automática, espacio y flechita para el select MÚLTIPLE (vía) */
+    .select2-container--krajee .select2-selection--multiple {
+        height: auto !important;
+        min-height: 42px;
+        position: relative;
+        padding-right: 25px;
+    }
+    .select2-container--krajee .select2-selection--multiple .select2-selection__rendered {
+        white-space: normal;
+    }
+    /* Dibuja y centra la flechita hacia abajo en el select múltiple */
+    .select2-container--krajee .select2-selection--multiple:after {
+        content: '▼';
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 10px;
+        color: #888;
+        pointer-events: none;
+    }
+");
+
+// Ejecutamos la consulta adaptada a la sintaxis de Query de Yii2
+$usuariosData = (new Query())
+        ->select([
+                'u.id_usuario',
+                'nombre_completo' => "INITCAP(COALESCE(al.nombre, u.nombre))",
+                'cargo_completo' => "COALESCE(al.cargo, u.cargo)",
+                'area_nombre' => "a.area"
+        ])
+        ->from(['u' => 'usuarios'])
+        ->leftJoin(['a' => 'areas'], 'u.fk_area = a.id_area')
+        ->leftJoin(['al' => 'alias'], 'al.fk_usuario = u.id_usuario AND al.activo = 1')
+        ->where(['u.activo' => 1])
+        ->andWhere(['<>', 'u.id_usuario', Yii::$app->user->identity->id_usuario])
+        ->all();
+
+// Convertimos el resultado en un array [id_usuario => texto_personalizado]
+$dataSelect = ArrayHelper::map($usuariosData, 'id_usuario', function($item) {
+    return $item['nombre_completo'] . '<br><b style="font-size: 9pt;"><i>(' . $item['cargo_completo'] . ')</i></b> <br> ' . $item['area_nombre']. ' ' ;
+});
+
+
+
+// Ejecutamos la consulta adaptada a la sintaxis de Query de Yii2
+$usuariosDataVia = (new Query())
+        ->select([
+                'u.id_usuario',
+                'nombre_completo' => "INITCAP(COALESCE(al.nombre, u.nombre))",
+                'cargo_completo' => "COALESCE(al.cargo, u.cargo)",
+                'area_nombre' => "a.area"
+        ])
+        ->from(['u' => 'usuarios'])
+        ->leftJoin(['a' => 'areas'], 'u.fk_area = a.id_area')
+        ->leftJoin(['al' => 'alias'], 'al.fk_usuario = u.id_usuario AND al.activo = 1')
+        ->where(['u.activo' => 1])
+        ->andWhere(['<>', 'u.id_usuario', Yii::$app->user->identity->id_usuario])
+        ->all();
+
+// Convertimos el resultado en un array [id_usuario => texto_personalizado]
+$dataSelectVia = ArrayHelper::map($usuariosData, 'id_usuario', function($item) {
+    return $item['nombre_completo'] . '<br><b style="font-size: 9pt;"><i>(' . $item['cargo_completo'] . ')</i></b> <br> ' . $item['area_nombre']. ' ' ;
+});
+
+?>
 
 <?php $form = ActiveForm::begin(); ?>
+
+
+
 <div class="row">
- <div class="col-md-6">
+ <div class="col-md-12">
      
 
     <div class="form-group">
 
         <?= Html::submitButton($model->isNewRecord ? "<span class='glyphicon glyphicon-floppy-disk'></span> Guardar Documento" : "<span class='glyphicon glyphicon-floppy-disk'></span> Modificar Documento", ['class' => 'btn btn-primary', 'id'=>'mybotonsave']) ?>
-
 
         <?=Html::a("<i class='glyphicon glyphicon-ban-circle'></i> <span style='font-size:9pt;'> Cancelar</span>", [$model->isNewRecord ? 'site/menudocumentos':'documentos/admintipo', 'gestion' => date('Y'), 'tipo'=>2], ['class' => 'btn btn-danger']); ?>
     </div>    
@@ -98,50 +186,75 @@ function via(valor1, valor2){
         
     <?= $form->field($model, 'codigo')->textInput(['maxlength' => true, 'readonly'=>true, 'value'=>$model->isNewRecord ? "........." : $model->codigo, 'style'=>$model->isNewRecord ? " " : "font-size:13pt; color:#1A2226 ;"]) ?>
 
-    <?= $form->field($model, 'destinatario_nombres')->textInput(['maxlength' => true]) ?>
+    <?php //= $form->field($model, 'destinatario_nombres')->textInput(['maxlength' => true]) ?>
+    <?= $form->field($model, 'destinatario_nombres')->widget(Select2::classname(), [
+             'data' => $dataSelect,
+             'language' => 'es',
+             'options' => ['placeholder' => 'Seleccione Perfil de usuario'],
+             'pluginOptions' => [
+                     'allowClear' => true,
+                     // Permitir que Select2 interprete las etiquetas HTML (<br>, <b>)
+                     'escapeMarkup' => new JsExpression("function (markup) { return markup; }"),
+             ],
+    ])->label('Seleccione Destinatario'); ?>
 
-    <?= $form->field($model, 'destinatario_cargo')->textInput(['maxlength' => true]) ?>
+
+     <?php //= $form->field($model, 'destinatario_cargo')->textInput(['maxlength' => true]) ?>
         
-    <?= $form->field($model, 'via_nombres')->textInput(['maxlength' => true]) ?>
+     <?php //= $form->field($model, 'via_nombres')->textInput(['maxlength' => true]) ?>
+     <?= $form->field($model, 'via_nombres')->widget(Select2::classname(), [
+             'data' => $dataSelectVia,
+             'language' => 'es',
+             'options' => [
+                     'placeholder' => 'Seleccione Perfil de usuario',
+                     'multiple' => true // <--- Habilita la selección múltiple
+             ],
+             'pluginOptions' => [
+                     'allowClear' => true,
+                 // Permitir que Select2 interprete las etiquetas HTML (<br>, <b>)
+                     'escapeMarkup' => new JsExpression("function (markup) { return markup; }"),
+             ],
+     ])->label('Seleccione Vía'); ?>
 
-    <?= $form->field($model, 'via_cargo')->textInput(['maxlength' => true]) ?>    
+    <?php //= $form->field($model, 'via_cargo')->textInput(['maxlength' => true]) ?><!--    -->
 
     <?php //= $form->field($model, 'destinatario_institucion')->textInput(['maxlength' => true]) ?>
 
     
 </div>
-<div class="col-md-6"> 
-    <style type="text/css"> 
-        thead tr th { 
+
+
+<!--
+<div class="col-md-6">
+    <style type="text/css">
+        thead tr th {
             position: sticky;
             top: 0;
             z-index: 10;
             background-color: #B8C7CD;
         }
-    
-        
+
+
     </style>
-     
-   <div class="card-body pad table-responsive"  style="height:400px; overflow:auto; border:1px solid lightgray; border-radius: 5px;">  
-       
-       
+
+   <div class="card-body pad table-responsive"  style="height:400px; overflow:auto; border:1px solid lightgray; border-radius: 5px;">
        <table class="table table-hover table-bordered table-striped" style="width:100%; height:100%;" >
            <thead>
                   <tr style="background-color: #B8C7CD;">
                   <th>ID</th>
                   <th>NOMBRE</th>
-                  <!--<th>CARGO</th>-->
+
                   <th>&Aacute;REA/UNIDAD</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
-                <?php 
+                <?php
 
                     $dataReader=Documentos::getListaderivacion();
                     $i=0;
                     foreach($dataReader as $row){
-                    $i++;    
+                    $i++;
                 ?>
                   <tr style="font-size: 7.5pt;  border-bottom: solid 0.11em gray;">
                       <td><?=$i?></td>
@@ -150,21 +263,20 @@ function via(valor1, valor2){
                         <td style="vertical-align: middle; width: 23%;">
                             <a onclick="javascript:destinatario('<?=Usuarios::getNameUsuario($row['id_usuario'])?>','<?= $row['cargo'] ?>');" style="text-decoration:none; color: white;font-size: 12px;" class='btn btn-primary'>Destino</a>
                             <a onclick="javascript:via('<?=Usuarios::getNameUsuario($row['id_usuario'])?>','<?=$row['cargo'] ?>');" style="text-decoration:none; color: white;font-size: 12px;"  class='btn btn-warning'>V&iacute;a</a>
-                            
                         </td>
                     </tr>
-                <?php } ?>    
+                <?php } ?>
               </tbody>
             </table>
-       
-       
-       
-   </div>  
-     
+   </div>
  </div>
-    
+    -->
+
+
     
 </div>
+
+
 <div class="row">
  <div class="col-md-12">    
     <?php //= $form->field($model, 'remitente_institucion')->textInput(['maxlength' => true]) ?>

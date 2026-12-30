@@ -204,7 +204,7 @@ if($palabra!="NULL"){
               <thead>
                   <tr style="background-color: #B8C7CD;">
 
-                  <th>NUR/NURI</th>
+                  <th>HOJA DE RUTA</th>
                   <th>CITE</th>
                   <!--<th>CARGO</th>-->
                   <th>REFERENCIA</th>

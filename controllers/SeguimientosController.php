@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\components\WhatsappHelper;
 use Yii;
 use app\models\Seguimientos;
 use app\models\SeguimientosSearch;
@@ -678,11 +679,21 @@ class SeguimientosController extends Controller
         
         $model = Documentos::findOne($id);
 
+        if ($model === null) {
+            return $this->renderPartial('_pdf_no_encontrado');
+        }
+
         // This will need to be the path relative to the root of your app.
         $filePath = '/uploads/'.$model->gestion;
         // Might need to change '@app' for another alias
         $completePath = Yii::getAlias('./'.$filePath.'/'.$model->ruta_documento);
         //$completePath = Yii::getAlias('@app'.$filePath.'/'.$model->ruta_documento);
+
+        if (!file_exists($completePath)) {
+            return $this->renderPartial('_pdf_no_encontrado');
+        }
+
+
 
         return Yii::$app->response->sendFile($completePath, $model->ruta_documento, ['inline'=>true]);
     }
@@ -1012,6 +1023,72 @@ class SeguimientosController extends Controller
              
         if($model->save())
         {
+            $dataReader=Seguimientos::getDatosSeguimientoCorreo(Yii::$app->user->identity->id_usuario, $model->codigo);
+
+            foreach ($dataReader as $row) {
+                // Validamos que tenga correo destino válido
+                if (!empty($row['correo_destino'])) {
+
+                    // codigo para enviar correo electronico al destino
+                    $asunto = "Nueva Derivación de Correspondencia - S.A.C.";
+                    // <h3>Estimado/a {$nombreDestinatario},</h3>
+                    $cuerpoHtml = "
+                                <h3>Estimado/a {$row['nombre_recibido_por']},</h3>
+                                <p>Le informamos que se le ha derivado la hoja de ruta <b>{$model->codigo}</b>, en el Sistema de Correspondencia (S.A.C.).</p>
+                                <p><strong>Proveído / Instrucción:</strong> {$row['proveido']}</p>
+                                
+                                <table style='width: 100%; border-collapse: collapse; margin-top: 15px; margin-bottom: 15px; font-family: Arial, sans-serif; font-size: 14px; border: 1px solid #dddddd;'>
+                                    <caption>
+                                        <strong style='color: #2c3e50; font-size: 15px; display: block; margin-bottom: 8px; text-align: left;'>
+                                            📄 {$row['tipo_documento']}
+                                        </strong>
+                                    </caption>
+                                    <thead>
+                                        <tr style='background-color: #f4f6f9; color: #333333;'>
+                                            <th style='padding: 10px; border: 1px solid #dddddd; text-align: left; width: 22%;'>Hoja de Ruta</th>
+                                            <th style='padding: 10px; border: 1px solid #dddddd; text-align: left; width: 20%;'>CITE</th>
+                                            <th style='padding: 10px; border: 1px solid #dddddd; text-align: left; width: 43%;'>Referencia</th>
+                                            <th style='padding: 10px; border: 1px solid #dddddd; text-align: center; width: 15%;'>Fecha CITE</th>
+                                            <th style='padding: 10px; border: 1px solid #dddddd; text-align: center; width: 15%;'>Tipo Hoja de Ruta</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td style='padding: 10px; border: 1px solid #dddddd; color: #2c3e50; font-weight: bold;'>{$model->codigo}</td>
+                                            <td style='padding: 10px; border: 1px solid #dddddd; color: #555555;'>{$row['cite']}</td>
+                                            <td style='padding: 10px; border: 1px solid #dddddd; color: #555555;'>{$row['referencia']}</td>
+                                            <td style='padding: 10px; border: 1px solid #dddddd; color: #555555; text-align: center;'>{$row['fecha_documento']}</td>
+                                            <td style='padding: 10px; border: 1px solid #dddddd; color: #555555; text-align: center;'>{$row['tipo_hoja_ruta']}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                
+                                <p>Por favor, ingrese al sistema para revisar los detalles y proceder con su atención. <b><a href='https://sac.eecgnv.gob.bo/'>Sistema S.A.C.</a></b></p>
+                                <br>
+                                <p>Atentamente,<br><strong>Sistema de Correspondencia (S.A.C.)</strong></p>
+                            ";
+
+                    // 4. ¡Llamamos al método para enviar correo al destino
+                    SiteController::enviarCorreo($row['correo_destino'], $asunto, $cuerpoHtml);
+
+
+                    $mensaje = "🔔 *SISTEMA S.A.C. - NUEVA DERIVACIÓN*\n\n"
+                        . "Hola *{$row['nombre_recibido_por']}*,\n"
+                        . "Se te ha derivado el siguiente trámite:\n\n"
+                        . "📄 *Hoja de Ruta:* {$model->codigo}\n"
+                        . "📌 *Referencia:* {$row['referencia']}\n"
+                        . "⚡ *Proveido/Instruccion:* {$row['proveido']}\n\n"
+                        . "Ingresa al sistema para revisarlo.";
+
+                    //WhatsappHelper::enviarMensaje($destinatario->celular, $mensaje);
+                    WhatsappHelper::enviarMensaje('68131343', $mensaje);
+
+
+
+                }
+
+            }
+
             $result=Yii::$app->db->createCommand("UPDATE seguimientos SET confirmado=1 WHERE codigo='$nuri' AND activo=1 AND confirmado=0")->execute();
             
             if($result){
@@ -2529,7 +2606,7 @@ public function actionPendientespersonalresumenexcel($id)
                // A4 paper format
                'format' => Pdf::FORMAT_LETTER, 
                // portrait orientation
-               'orientation' => Pdf::ORIENT_PORTRAIT, 
+               'orientation' => Pdf::ORIENT_LANDSCAPE,
                // stream to browser inline
                'destination' => Pdf::DEST_BROWSER, 
                'filename'=>'seguimiento.pdf',
@@ -2997,7 +3074,24 @@ public function actionPendientespersonalresumenexcel($id)
     }
     
 //###########################################################################################        
-    
+    public function actionVer($id)
+    {
+        $model = \app\models\Seguimientos::findOne($id);
+
+        if ($model === null) {
+            throw new NotFoundHttpException('El trámite solicitado no existe.');
+        }
+
+        return $this->render('ver', [
+            'model' => $model,
+        ]);
+    }
+
+
+
+
+//###########################################################################################
+
     
     
     

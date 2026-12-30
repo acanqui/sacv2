@@ -137,7 +137,7 @@ class DocumentosSearch extends Documentos
             'fk_usuario' => Yii::$app->user->identity->id_usuario,
             'fk_tipo_documento' => $tipo,
             //'fk_tipo_documento' => $this->fk_tipo_documento,
-            'fk_estado_documento' => $this->fk_estado_documento,
+            //'fk_estado_documento' => $this->fk_estado_documento,
             'fk_area' => $this->fk_area,
             'fk_documento' => $this->fk_documento,
             //'activo' => $this->activo,
@@ -169,7 +169,8 @@ class DocumentosSearch extends Documentos
             ->andFilterWhere(['ilike', 'nro_hojas', $this->nro_hojas])
             ->andFilterWhere(['ilike', 'ruta_documento', $this->ruta_documento])
             ->andFilterWhere(['ilike', 'nombre_grupo', $this->nombre_grupo])
-            ->andFilterWhere(['ilike', 'enlace_nube', $this->enlace_nube]);
+            ->andFilterWhere(['ilike', 'enlace_nube', $this->enlace_nube])
+            ->andFilterWhere(['not in', 'fk_estado_documento', [3, 5, 7]]);;
 
         return $dataProvider;
     }

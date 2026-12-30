@@ -84,6 +84,9 @@ $script=<<< JS
 JS;
 $this->registerJs($script);
 
+
+//$this->actionProbarEnvio();
+
 ?>
 
 <link href="<?= Yii::$app->request->baseUrl ?>/css/estilos.css" rel="stylesheet" type="text/css">
@@ -378,6 +381,42 @@ $this->registerJs($script);
                                             </div>
                                         </a>
                                     </li>
+                                    <li class="btn btn-secondary btn-sm active" style="width:95%; text-align: left;">
+                                        <a  href="index.php?r=soportetecnico/soporte" style="text-decoration: none;">
+                                            <i class="menu-icon fa fa-cogs bg-red"></i>
+
+                                            <div class="menu-info">
+                                                <h4 class="control-sidebar-subheading"><b>SOPORTE</b></h4>
+
+                                                <p>Soporte t&eacute;cnico del Sistema</p>
+                                            </div>
+                                        </a>
+                                    </li>
+
+                                    <li class="btn btn-secondary btn-sm active" style="width:95%; text-align: left;">
+                                        <a  href="index.php?r=cargos/index" style="text-decoration: none;">
+                                            <i class="menu-icon fa fa-briefcase bg-red"></i>
+
+                                            <div class="menu-info">
+                                                <h4 class="control-sidebar-subheading"><b>Administraci&oacute;n de Cargos</b></h4>
+
+                                                <p>Administraci&oacute;n de Cargos</p>
+                                            </div>
+                                        </a>
+                                    </li>
+
+                                    <li class="btn btn-secondary btn-sm active" style="width:95%; text-align: left;">
+                                        <a  href="index.php?r=historicousuarios/index" style="text-decoration: none;">
+                                            <i class="menu-icon fa fa-users bg-red"></i>
+
+                                            <div class="menu-info">
+                                                <h4 class="control-sidebar-subheading"><b>Administraci&oacute;n de Usuarios</b></h4>
+
+                                                <p>Administraci&oacute;n de Usuarios</p>
+                                            </div>
+                                        </a>
+                                    </li>
+
                                 </ul>
 
 

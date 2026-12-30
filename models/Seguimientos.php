@@ -373,6 +373,14 @@ class Seguimientos extends \yii\db\ActiveRecord
 	return $row;
 
     }
+
+    public static function getDatosSeguimientoCorreo($id_remitente, $hoja_ruta){
+        $connection = Yii::$app->db;
+        return $connection->createCommand("SELECT * FROM fn_obtener_datos_correo(:id_remit, :hr)")
+            ->bindValue(':id_remit', $id_remitente)
+            ->bindValue(':hr', $hoja_ruta)
+            ->queryAll(); // <--- Usamos queryAll() para que devuelva un conjunto de filas (array multidimensional)
+    }
     
     
     public static function getNurisAsociados($nuri){
@@ -621,6 +629,16 @@ class Seguimientos extends \yii\db\ActiveRecord
 
         return $dataReader;
 
+    }
+
+    public static function getSeguimientoHojaRuta($nuri,$oficial){
+
+        $connection= Yii::$app->db;
+
+        $command=$connection->createCommand("SELECT * FROM seguimiento_hoja_ruta('$nuri','$oficial')");
+        $dataReader=$command->query();
+
+        return $dataReader;
     }
     
     public static function countSeguimientoHojaRuta($id_seguimiento){
@@ -1490,20 +1508,38 @@ class Seguimientos extends \yii\db\ActiveRecord
     public static function getPendientes($id_usuario){
 
         $command=Yii::$app->db->createCommand("
+        
+                SELECT 
+                s.codigo nuri,
+                (CASE WHEN oficial=1 THEN 'ORIGINAL' 
+                                    ELSE   'COPIA' 
+                END ) as tipo_documento,
+                -- d.referencia
+                -- =========================================================================
+                -- TRUNCAMIENTO DE REFERENCIA A 50 CARACTERES CON PUNTOS SUSPENSIVOS (...)
+                -- =========================================================================
+                CASE 
+                    WHEN LENGTH(d.referencia) > 50 
+                    THEN SUBSTRING(d.referencia FROM 1 FOR 50) || '...'
+                    ELSE d.referencia 
+                END AS referencia
                 
-                SELECT
-				codigo as nuri,
-				COALESCE(NULLIF(s.fecha_derivacion::DATE,'1000-01-01'),null) as f_derivacion,
-				COALESCE(NULLIF(s.hora_derivacion::TIME,'00:00:00'),null) as h_derivacion,
-				COALESCE(NULLIF(s.fecha_recepcion::DATE,'1001-01-01'),null) as f_recepcion,
-				COALESCE(NULLIF(s.hora_recepcion::TIME,'00:00:01'),null) as h_recepcion,
-				(CASE WHEN oficial=1 THEN   'ORIGINAL' 
-                                                     ELSE   'COPIA' 
-                                    END ) as tipo_documento,
-				COALESCE(NULLIF((select d. referencia from hojas_ruta h, documentos d where h.nur=s.codigo and h.nro=0 and h.fk_documento=d.id_documento  order by h.id_hoja_ruta desc limit 1 ),''),'S/N') as referencia
                 FROM seguimientos s
-                WHERE s.activo=1 AND fk_estado in (1,2) AND derivado_a=$id_usuario ORDER BY s.fecha_derivacion DESC LIMIT 8
-
+                -- Usamos LATERAL para limitar a 1 solo registro la relación con hojas_ruta y documentos
+                INNER JOIN LATERAL (
+                    SELECT h.fk_documento, h.nur, h.nro
+                    FROM hojas_ruta h
+                    WHERE s.codigo = h.nur 
+                      AND h.nro = 0
+                    ORDER BY h.id_hoja_ruta -- Cambia por el campo de orden (ej. fecha o id) que determine cuál es el primero
+                    LIMIT 1
+                ) h ON true
+                INNER JOIN documentos d ON d.id_documento = h.fk_documento
+                WHERE s.activo = 1
+                  AND s.confirmado = 1
+                  AND s.fk_estado in (1,2)
+                  AND s.derivado_a = $id_usuario
+                ORDER BY s.fecha_derivacion DESC LIMIT 8;
         ");
         $dataReader=$command->query();
 
@@ -1514,19 +1550,37 @@ class Seguimientos extends \yii\db\ActiveRecord
 
         $command=Yii::$app->db->createCommand("
                 
-                SELECT
-				codigo as nuri,
-				COALESCE(NULLIF(s.fecha_derivacion::DATE,'1000-01-01'),null) as f_derivacion,
-				COALESCE(NULLIF(s.hora_derivacion::TIME,'00:00:00'),null) as h_derivacion,
-				COALESCE(NULLIF(s.fecha_recepcion::DATE,'1001-01-01'),null) as f_recepcion,
-				COALESCE(NULLIF(s.hora_recepcion::TIME,'00:00:01'),null) as h_recepcion,
-				(CASE WHEN oficial=1 THEN   'ORIGINAL' 
-                                                     ELSE   'COPIA' 
-                                    END ) as tipo_documento,
-				COALESCE(NULLIF((select d. referencia from hojas_ruta h, documentos d where h.nur=s.codigo and h.nro=0 and h.fk_documento=d.id_documento  order by h.id_hoja_ruta desc limit 1 ),''),'S/N') as referencia
+                SELECT 
+                s.codigo nuri,
+                (CASE WHEN oficial=1 THEN 'ORIGINAL' 
+                                    ELSE   'COPIA' 
+                END ) as tipo_documento,
+                -- d.referencia
+                -- =========================================================================
+                -- TRUNCAMIENTO DE REFERENCIA A 50 CARACTERES CON PUNTOS SUSPENSIVOS (...)
+                -- =========================================================================
+                CASE 
+                    WHEN LENGTH(d.referencia) > 50 
+                    THEN SUBSTRING(d.referencia FROM 1 FOR 50) || '...'
+                    ELSE d.referencia 
+                END AS referencia
+                
                 FROM seguimientos s
-                WHERE s.activo=1 AND s.confirmado=1 AND fk_estado=3 AND derivado_a=$id_usuario ORDER BY s.fecha_derivacion DESC LIMIT 8
-
+                -- Usamos LATERAL para limitar a 1 solo registro la relación con hojas_ruta y documentos
+                INNER JOIN LATERAL (
+                    SELECT h.fk_documento, h.nur, h.nro
+                    FROM hojas_ruta h
+                    WHERE s.codigo = h.nur 
+                      AND h.nro = 0
+                    ORDER BY h.id_hoja_ruta -- Cambia por el campo de orden (ej. fecha o id) que determine cuál es el primero
+                    LIMIT 1
+                ) h ON true
+                INNER JOIN documentos d ON d.id_documento = h.fk_documento
+                WHERE s.activo = 1
+                  AND s.confirmado = 1
+                  AND s.fk_estado = 3
+                  AND s.derivado_a = $id_usuario
+                ORDER BY s.fecha_derivacion DESC LIMIT 8;
         ");
         $dataReader=$command->query();
 

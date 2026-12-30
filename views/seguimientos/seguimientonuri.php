@@ -254,8 +254,41 @@ JS;
 $this->registerJs($updateJs2);
 Modal::end();
 //##############################################################################################
-?>                                    
-                  
+
+
+//CODIGO PARA MOSTRAR VER DOCUMENTOS ESCANEADOS
+//use yii\bootstrap\Modal;
+//Update operation
+// CONFIGURACIÓN DEL MODAL PARA VER DOCUMENTOS ESCANEADOS
+// CONFIGURACIÓN DEL MODAL
+Modal::begin([
+        'id' => 'adjunto-modal',
+        'header' => '<h4 class="modal-title">DOCUMENTO ESCANEADO</h4>',
+        'footer' => '<a href="#" class="btn btn-primary" data-dismiss="modal">Cerrar</a>',
+        'size' => Modal::SIZE_LARGE,
+]);
+
+// URL base de tu acción
+$requestUpdateUrl3 = Url::toRoute(['seguimientos/verescaneadopdf']);
+
+$updateJs3 =<<<JS
+    $('.data-adjunto').on('click', function (e) {
+        e.preventDefault();
+        
+        var idDocumento = $(this).data('id');
+        // Construimos la URL completa con el ID del documento
+        var pdfUrl = '{$requestUpdateUrl3}&id=' + idDocumento;
+        
+        // Insertamos un Iframe dentro del cuerpo del modal para que renderice el PDF nativamente
+        var iframeContent = '<iframe src="' + pdfUrl + '" style="width: 100%; height: 550px;" frameborder="0"></iframe>';
+        
+        $('#adjunto-modal .modal-body').html(iframeContent);
+    });
+JS;
+$this->registerJs($updateJs3);
+Modal::end();
+//##############################################################################################
+?>
 
 <section class="content">
       <div class="container-fluid">
@@ -265,58 +298,23 @@ Modal::end();
             <!-- general form elements disabled -->
             <div class="card card-info">
               <div class="card-header">
-                  <h4 class="card-title" style="font-size: 19pt;">
-                	<!--<i  style="font-size: 20px; color: black;" class="fa fa-search"></i>-->
-                	<i  class="fa fa-search"></i>
-                	B&uacute;squeda de NURI/NUR: <b><?=$nuri?></b>.
-                        
-                        
-                            <center>
-                                <a class="btn btn-app btn-sm" href="index.php?r=seguimientos/seguimientonuripdf&nuri=<?=$nuri?>" target="_blank" style="color:white; background-color:#086A87; ">
-                                    <i class="fa fa-print"></i>Imprimir Seguimiento
-                                </a>
-                            </center>
-                        
-                        
-                        <?php 
-                        
-                            // codigo pra tooltip 
-                            /*$js = <<<SCRIPT
-                                // To initialize BS3 tooltips set this below 
-                                $(function () { 
-                                    $("[data-toggle='tooltip']").tooltip(); 
-                                });;
-                                // To initialize BS3 popovers set this below 
-                                $(function () { 
-                                    $("[data-toggle='popover']").popover(); 
-                                });
-                                SCRIPT;
-                                // Register tooltip/popover initialization javascript
-                                $this->registerJs($js);
 
+                  <span class="card-title" style="font-size: 15pt;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 15px;">
+                            <!-- Título a la izquierda -->
+                            <h3 style="margin: 0;">
+                                <i class="fa fa-search"></i> Búsqueda de Hoja de Ruta: <b><?=$nuri?></b>
+                            </h3>
 
-                                echo 'Testing for ' . Html::tag('span', 'tooltip', [
-                                    'title'=>'This is a test tooltip',
-                                    'data-toggle'=>'tooltip',
-                                    'style'=>'text-decoration: underline; cursor:pointer;'
-                                ]);*/
+                                                  <!-- Botón empujado completamente hacia la derecha -->
+                            <a class="btn btn-app btn-sm" href="index.php?r=seguimientos/seguimientonuripdf&nuri=<?=$nuri?>" target="_blank" style="color:white; background-color:#086A87; margin: 0;">
+                                <i class="fa fa-print"></i> Imprimir Seguimiento
+                            </a>
+                        </div>
 
-
-
-/*
-echo Tooltip::widget([
-    'content' => "?",
-    'title' => "This is an example of how a widget works",
-    'size' => Tooltip::SIZE_LARGE
-]); */
-
-                        
-                        ?>
-                        
-                        
-                </h4>
+                  </span>
               </div>
-                <hr>
+                <hr style="margin-top: 3px; margin-bottom: 3px;">
               <!-- /.card-header -->
               <div class="card-body">
       <div class="row">
@@ -385,13 +383,14 @@ echo Tooltip::widget([
                 <table class="table table-bordered table-responsive table-striped" id="table_cabecera_seguimiento" style="font-size: 15px;" >
                   <tr>
                     <th><i  class="fa fa-files-o"></i> Tipo Documento</th>
-                    <td><?php echo $tipo_documento?></td>
+                    <td><b><?php echo $tipo_documento?></b></td>
                     <th><i  class="fa fa-calendar"></i> Fecha/Hora Creaci&oacute;n</th>
                     <td><?=Yii::$app->formatter->asDate($fecha_creacion, 'medium')." - ".$hora_creacion?></td>  
                   </tr>
                   <tr>
                     <th><i  class="fa fa-pencil"></i> CITE</th>
                     <td>
+
                        <?php 
                        // codigo para mostrar los documentos asociados
                        // en el nuevo sistema
@@ -418,19 +417,20 @@ echo Tooltip::widget([
                                     ]);
                              ?>
                         
-                        <br>
+
                       <?php  } // fin foreach
 
                        }
                        else{ } 
-                       ?> 
+                       ?>
+
 
                     </td> 
-                    <th><i  class="fa fa-chain"></i> Adjuntos</th>
+                    <th><i class="fa fa-chain"></i> Adjuntos</th>
                     <td><?=$adjunto?></td>
                   </tr>
                   <tr>
-                    <th><i  class="fa fa-commenting-o"></i> Referencia</th>
+                    <th><i class="fa fa-keyboard-o"></i> Referencia</th>
                     <td colspan="3"><?=$referencia?></td>  
                   </tr>
                   <tr>
@@ -438,7 +438,7 @@ echo Tooltip::widget([
                     <td colspan="3"><?=$remitente?></td>  
                   </tr>
                   <tr>
-                    <th><i  class="fa fa-user-o"></i> Destinatario</th>
+                    <th><i  class="fa fa-users"></i> Destinatario</th>
                     <td colspan="3"><?=$destinatario?></td>  
                   </tr>
 
@@ -483,44 +483,80 @@ echo Tooltip::widget([
                     <tr>
                       <th><i  class="fa fa-file-text-o "></i> Documento Escaneado</th>
                       <td colspan="3">
-                        <?php 
-                        $dataReader=Seguimientos::listaCartaExterna($nuri); 
+                        <?php
+                        $dataReader=Seguimientos::listaCartaExterna($nuri);
                         foreach ($dataReader as $row2) {
-                          
-                            echo Tooltip::widget([
+
+                            /*echo Tooltip::widget([
                                 'content' => "?",
                                 'title' => "<div>Para ver el archivo escaneado, click en el número de <b>CITE EXTERNO</b></div>",
                                 'size' => Tooltip::SIZE_LARGE
                             ])." ";
-                            
-                            //echo " <b style='color:#0074DE;'>".$row2['codigo']."</b><br>";
+
                             echo Html::a(" <b style='color:#0074DE;'>".$row2['codigo']."</b><br>", [
                                             'seguimientos/verescaneadopdf',
                                             'id' => $row2['id_documento'],
                                         ], [
                                             'class' => 'btn btn-default',
                                             'target' => '_blank',
-                                        ]);
-                            
-                            
-                            
-//use yii\bootstrap\Modal;
-//use yii\helpers\Url;
-/*
-Modal::begin([
-    'header' => '<h2>Hello world</h2>',
-    'toggleButton' => ['label' => 'click me'],
-]);
+                                        ]);*/
 
-echo \yii2assets\pdfjs\PdfJs::widget([
-  'url' => Url::base().'/uploads/'.$row2['gestion']."/".$row2['ruta_documento']
-]);
+//                            echo Tooltip::widget([
+//                                            'content' => '?',
+//                                            'title' => '<div>Para ver el archivo escaneado, haga clic en el número de <b>CITE EXTERNO</b></div>',
+//                                            'size' => Tooltip::SIZE_LARGE
+//                                    ]) . " ";
 
-Modal::end();*/
+                            // CORREGIDO: Se pasa la ruta correcta en array y se asigna el data-id limpio
+                            echo Html::a("Ver Documento Escaneado", ['seguimientos/verescaneadopdf', 'id' => $row2['id_documento']], [
+                                    'class' => 'data-adjunto btn btn-sm btn-success btn-ver-pdf',
+                                    'data-toggle' => 'modal',
+                                    'data-target' => '#adjunto-modal',
+                                    'data-id' => $row2['id_documento'],
+                            ]);
 
-                            
-                        }
+                        } // end foreach
                         ?>
+
+
+                          <?php
+
+                          Modal::begin([
+                                  'id' => 'modal-visor-documento-pdf',
+                                  'header' => '<h4>Documento escaneado</h4>',
+                                  'size' => Modal::SIZE_LARGE,
+                                  'options' => [
+                                          'tabindex' => false
+                                  ],
+                          ]);
+
+                          ?>
+
+                          <div id="contenedor-visor-documento-pdf">
+
+                              <iframe
+                                      id="iframe-visor-documento-pdf"
+                                      src="about:blank"
+                                      style="width:100%; height:600px; border:none;">
+                              </iframe>
+
+                          </div>
+
+                          <div class="text-right" style="margin-top:15px;">
+
+                              <?= Html::button(
+                                      '<span class="glyphicon glyphicon-remove"></span> Cerrar',
+                                      [
+                                              'class' => 'btn btn-danger',
+                                              'data-dismiss' => 'modal'
+                                      ]
+                              ) ?>
+
+                          </div>
+
+                          <?php Modal::end(); ?>
+
+
                       </td>  
                     </tr>
                       
@@ -577,7 +613,7 @@ Modal::end();*/
 
             }
              ?>
-            <h6 style="color:#0174DF; font-weight: bold;"><b><u>NUR/NURI <?=$principal?></u></b></h6>
+            <h6 style="color:#0174DF; font-weight: bold;"><b><u>HOJA DE RUTA <?=$principal?></u></b></h6>
               <ul id="browser" class="filetree">
                 <li><i class="fa fa-folder-open-o" style="font-size: 21px;"></i>&nbsp;&nbsp;<b style="font-size:22px; color:#0B3861;"><?=$nuri?></b>
                   <ul>
@@ -676,166 +712,151 @@ function addClassroom()
         <div class="col-md-12">
 
           <!-- The time line -->
-          <ul class="timeline">
+          <ul class="timeline" style="left: -35px;">
             <!-- timeline time label -->
             <li class="time-label">
-                <span class="bg-default" style="width:100%; background: #ECF0F5; border: 1px solid rgba(55,72,79, 0.4);">
-                    <?=$nuri?> <b><u style="color:#681208">Oficial</u></b>
+                <span class="bg-default" style="width:108%; background: #ECF0F5; border: 1px solid rgba(55,72,79, 0.4);">
+                    <?=$nuri?> <b><u style="color:#681208">Original</u></b>
                 </span>
             </li>
             <!-- timeline item -->
             <li >
               <i class="fa fa-sort-alpha-asc" style="background-color: #0080FF; color: white;"></i>
 
-              <div class="timeline-item">
+              <div class="timeline-item" style="width: 101%;">
 
 
               	<div class="card-body pad table-responsive">
-                    <table class="table table-bordered table-responsive table-striped"  id="table_seguimiento" border="1" style="font-size:13px; ">
+                    <table class="table table-bordered table-responsive table-striped"  id="table_seguimiento" border="1" style="font-size:13px;">
 	              	<tr>
-		            	<th>DERIVADO POR:</th>
-		            	<th>DERIVADO A:</th>
-		            	<th>DESPACHO</th>
-		            	<th>RECEPCI&Oacute;N</th>
-		            	<th>ACCI&Oacute;N</th>
-		            	<th>ESTADO</th>
-		            	<th>ADJUNTOS</th>
-                </tr>
+<!--		            	<th>USUARIO REMITENTE</th>-->
+<!--		            	<th>USUARIO DESTINO</th>-->
+<!--		            	<th>FECHA DERIVACI&Oacute;N</th>-->
+<!--		            	<th>FECHA RECEPCI&Oacute;N</th>-->
+<!--		            	<th>ACCI&Oacute;N</th>-->
+<!--		            	<th>ESTADO</th>-->
+<!--		            	<th>DOC. ADJUNTOS</th>-->
+                        <th>DERIVADO POR:</th>
+                        <th>DERIVADO A:</th>
+                        <th>DESPACHO</th>
+                        <th>RECEPCI&Oacute;N</th>
+                        <th>ACCI&Oacute;N</th>
+                        <th>ESTADO</th>
+                        <th>ADJUNTOS</th>
+                    </tr>
 
                 
                 <?php
-			            $dataReader=Seguimientos::getSearchNuri($nuri,1);
+			      $dataReader=Seguimientos::getSeguimientoHojaRuta($nuri,1);
                   $i=0;
 			            foreach($dataReader as $row) {
 
 			            //$total_contrato=$total_contrato+$row['total_contrato'];
-			            if (($row['fk_estado']==1) || $row['fk_estado']==3 ) 
-                  { $icono='<i class="fa fa-thumbs-o-up" style="font-size:24px; color:#610B0B;"></i>'; 
-                    $color='font-weight: bold;';
-                    if ($row['confirmado']==1) {  $confirmado=' ';  }
-                    else{ $confirmado='<i style="color:red; font-size:11px;">Sin confirmar</i>'; } //
-                  }
-			            else 
-                  { 
-                    $icono='<i class="fa fa-paw"  style="font-size: 21px;"></i>'; 
-                    $color='';
-                    $confirmado='';
-                  }	
-                ?>
+			            if (($row['id_estado_seguimiento']==1) || $row['id_estado_seguimiento']==3 )
+                          {     $icono='<i class="fa fa-thumbs-o-up" style="font-size:24px; color:#610B0B;"></i>';
+                                $color='font-weight: bold;';
+                                if ($row['confirmado']==1) {  $confirmado=' ';  }
+                                else{ $confirmado='<i style="color:red; font-size:11px;">Sin confirmar</i>'; } //
+                          }
+                        else
+                          {
+                                $icono='<i class="fa fa-paw"  style="font-size: 21px;"></i>';
+                                $color='';
+                                $confirmado='';
+                          }
+                        ?>
 		
                 <tr>
-                    <td rowspan="2">
-			<i  class="fa fa-paw" style="font-size: 21px;"></i>
-                            <?=$row['usuario_origen']?>
-                    </td>	
+                        <td rowspan="2">
+                            <i  class="fa fa-paw" style="font-size: 21px;"></i>
+                            <?=$row['nombre_derivado_por']?><br>
+                            <b style="font-size: 8.5pt; color: #0b3e6f;"><i>(<?=$row['cargo_derivado_por']?>)</i></b><br>
+                            <?=$row['area_derivado']?>
+                        </td>
 			           	<td rowspan="2">
 			           		<?=$icono?><!-- codigo para mostrar el icono  -->
-			           		<?=$row['usuario_destino']?>
+			           		<?=$row['nombre_recibido_por']?><br>
+                            <b style="font-size: 8.5pt; color: #0b3e6f;"><i>(<?=$row['cargo_recibido_por']?>)</i></b><br>
+			           		<?=$row['area_recibido']?>
 			           	</td>
-			           	<td><?=Yii::$app->formatter->asDate($row['f_derivacion'], 'medium')." - ".$row['h_derivacion']?></td>
-			           	<!--<td><?php //=Yii::$app->formatter->asDate($row['f_recepcion'], 'medium')." - ".$row['h_recepcion']?></td>-->
-			<td>
-                            <?php
-                                   if($row['f_recepcion']=='1000-01-01'){
-                                        echo "";
-                                   }
-                                   else{
-                                       echo Yii::$app->formatter->asDate($row['f_recepcion'], 'medium')." - ".$row['h_recepcion'];
-                                   }
-                            ?>
+			           	<td>
+                            <?=$row['fecha_hora_derivacion']?>
+                            <?php //=Yii::$app->formatter->asDate($row['f_derivacion'], 'medium')." - ".$row['h_derivacion']?>
                         </td>
+			            <td>
+                            <?=$row['fecha_hora_recepcion']?>
+                        </td>
+
 			           	<td><?=$row['accion']?></td>
 			           	<td style="<?=$color?>">
-                            <?php
-                              
-                              if ($row['fk_estado']==5) {
+                                    <?php
 
-                                 //echo '<i class='fa fa-archive'></i> '.$row['estado'];
-                                  
-                                 echo Tooltip::widget([
-                                        'content' => "?",
-                                        'title' => "<div>Para ver el contenido del <b>ARCHIVO</b>,<br> click en el <b>ENLACE</b></div>",
-                                        'size' => Tooltip::SIZE_LARGE
-                                    ])." "; 
-                                 
-                                 echo Html::a("<b><i class='fa fa-archive'></i>".$row['estado']."</b>", $row['id_seguimiento'], [
-                                        'data-toggle' => 'modal',
-                                        'data-target' => '#archivo-modal',
-                                        'class' => 'data-archivo',
-                                        'data-id' => $row['id_seguimiento'],
-                                    ]);
-                                 
-                                 
-                                 
-                                  
-                                 /*echo CHtml::ajaxLink('<i class="fa fa-archive"></i> '.$row['estado'],
-                                      $this->createUrl('Seguimientos/viewDetalleArchivo', array("id"=>$row['id_seguimiento'])),
-                                    array(
-                                        'success'=>'function(r){$("#juiDialog3").html(r).dialog("open"); return false;}'
-                                    ),
-                                    array('id'=>'showJuiDialog300000'.$i, 'style'=>'color:#0174DF; font-weight: bold;') // not very useful, but hey...
-                                    ); echo "<br>";*/
-                              }
-                              else{
-                                echo $row['estado']."<br>";
-                                echo $confirmado;
+                                      if ($row['id_estado_seguimiento']==5) {
 
-                              }
+                                         //echo '<i class='fa fa-archive'></i> '.$row['estado'];
 
-                            ?>
-                  </td>
+                                         echo Tooltip::widget([
+                                                'content' => "?",
+                                                'title' => "<div>Para ver el contenido del <b>ARCHIVO</b>,<br> click en el <b>ENLACE</b></div>",
+                                                'size' => Tooltip::SIZE_LARGE
+                                            ])." ";
+
+                                         echo Html::a("<b><i class='fa fa-archive'></i>".$row['estado_seguimiento']."</b>", $row['id_seguimiento'], [
+                                                'data-toggle' => 'modal',
+                                                'data-target' => '#archivo-modal',
+                                                'class' => 'data-archivo',
+                                                'data-id' => $row['id_seguimiento'],
+                                            ]);
+
+                                      }
+                                      else{
+                                        echo $row['estado_seguimiento']."<br>";
+                                        echo $confirmado;
+
+                                      }
+
+                                    ?>
+                        </td>
 			           	<td align="center">
-                    <?php 
-                    
-                    
-                    if (Seguimientos::countSeguimientoHojaRuta($row['id_seguimiento'])>0) { 
-
-                        $dataReader=Seguimientos::getCiteHojaRuta($row['id_seguimiento']);
-                        foreach($dataReader as $row2) {  
-
-                            $num2=rand(11111111111,9999999999);   
-                            $i++;
-                            //echo $row2['codigo'];
-                            echo Tooltip::widget([
-                                'content' => "?",
-                                'title' => "<div>Para ver el contenido del documento, click en el número de <b>CITE</b></div>",
-                                'size' => Tooltip::SIZE_LARGE
-                            ]);
-                            
-                             echo Html::a(" <b>".$row2['codigo']."</b>", $row2['fk_documento'], [
-                                        'data-toggle' => 'modal',
-                                        'data-target' => '#update-modal',
-                                        'class' => 'data-update',
-                                        'data-id' => $row2['fk_documento'],
-                                    ]);
-                                    
-                            /*echo CHtml::ajaxLink($row2['codigo'],
-                              $this->createUrl('Seguimientos/viewDocumentSeguimiento', array("id"=>$row2['fk_documento'])),
-                            array(
-                                'success'=>'function(r){$("#juiDialog3").html(r).dialog("open"); return false;}'
-                            ),
-                            array('id'=>'showJuiDialog'.$num2, 'style'=>'color:#0174DF; font-weight: bold;') // not very useful, but hey...
-                            );*/ echo "<br>";
+                                    <?php
 
 
-                        } // fin foreach
-                    } // fin if
-                    else{
-                       echo ""; 
-                    }
-                    ?>   
-                  </td>
+                                    if (Seguimientos::countSeguimientoHojaRuta($row['id_seguimiento'])>0) {
+
+                                        $dataReader=Seguimientos::getCiteHojaRuta($row['id_seguimiento']);
+                                        foreach($dataReader as $row2) {
+
+                                            $num2=rand(11111111111,9999999999);
+                                            $i++;
+                                            //echo $row2['codigo'];
+                                            echo Tooltip::widget([
+                                                'content' => "?",
+                                                'title' => "<div>Para ver el contenido del documento, click en el número de <b>CITE</b></div>",
+                                                'size' => Tooltip::SIZE_LARGE
+                                            ]);
+
+                                             echo Html::a(" <b>".$row2['codigo']."</b>", $row2['fk_documento'], [
+                                                        'data-toggle' => 'modal',
+                                                        'data-target' => '#update-modal',
+                                                        'class' => 'data-update',
+                                                        'data-id' => $row2['fk_documento'],
+                                                    ]);
+                                             echo "<br>";
+                                        } // fin foreach
+                                    } // fin if
+                                    else{
+                                            echo "";
+                                    }
+                                    ?>
+                        </td>
 			        </tr>
 			        <tr>
-			         <td colspan="5" style="background-color:#E0ECF8; "><b><u>PROVE&Iacute;DO:</u> </b><?=$row['proveido']?></td>
+			            <td colspan="5" style="background-color:#E0ECF8; "><b><u>PROVE&Iacute;DO:</u> </b><?=$row['proveido']?></td>
 			        </tr>
-			        <!-- <tr>
-			        	<td colspan="7" bgcolor="#BDBDBD"></td>
-			        </tr>-->
-			        <?php 
+			        <?php
         	
 			        		} //foreach($dataReader as $row) {
-			        	?>
+    	        	?>
 			      </table>
 			     </div>	
 
@@ -869,10 +890,10 @@ $this->endWidget();     */
         <!-- /.col -->
         <div class="col-md-12">
           <!-- The time line -->
-          <ul class="timeline">
+          <ul class="timeline"  style="left: -35px;">
             <!-- timeline time label -->
             <li class="time-label">
-                  <span class="bg-default" style="width:100%; background: #ECF0F5; border: 1px solid rgba(55,72,79, 0.4);">
+                  <span class="bg-default" style="width:108%; background: #ECF0F5; border: 1px solid rgba(55,72,79, 0.4);">
                     <?=$nuri?> <b><u style="color:#681208">Copias</u></b>
                   </span>
             </li>
@@ -883,7 +904,7 @@ $this->endWidget();     */
             <li >
               <i class="fa fa-sort-alpha-asc" style="background-color: #0080FF; color: white;"></i>
 
-              <div class="timeline-item">
+              <div class="timeline-item"  style="width: 101%;">
               	<div class="card card-default "><!--collapsed-card-->
 		              <div class="card-header">
 		                <!--<h3 class="card-title">Copia Digital</h3>-->
@@ -892,144 +913,140 @@ $this->endWidget();     */
 				            </div>
 				            <!-- /.card-tools -->
 				       </div>
-                    
-                    
-                    
-                   
+
                     
 				        <!-- /.card-header -->
 				        <div class="card-body">
 				            <div class="card-body pad table-responsive">
-                                                <table class="table table-bordered table-responsive table-striped"  id="table_seguimiento" border="1"  style="font-size:13px; ">
-					              <tr>
-						            	<th>DERIVADO POR:</th>
-						            	<th>DERIVADO A:</th>
-						            	<th>DESPACHO</th>
-						            	<th>RECEPCI&Oacute;N</th>
-						            	<th>ACCI&Oacute;N</th>
-						            	<th>ESTADO</th>
-						            	<th>ADJUNTOS</th>
-						            </tr>
+                               <table class="table table-bordered table-responsive table-striped"  id="table_seguimiento" border="1"  style="font-size:13px; ">
+                                   <tr>
+<!--                                       <th>USUARIO REMITENTE</th>-->
+<!--                                       <th>USUARIO DESTINO</th>-->
+<!--                                       <th>FECHA DERIVACI&Oacute;N</th>-->
+<!--                                       <th>FECHA RECEPCI&Oacute;N</th>-->
+<!--                                       <th>ACCI&Oacute;N</th>-->
+<!--                                       <th>ESTADO</th>-->
+<!--                                       <th>DOC. ADJUNTOS</th>-->
+                                           <th>DERIVADO POR:</th>
+                                           <th>DERIVADO A:</th>
+                                           <th>DESPACHO</th>
+                                           <th>RECEPCI&Oacute;N</th>
+                                           <th>ACCI&Oacute;N</th>
+                                           <th>ESTADO</th>
+                                           <th>ADJUNTOS</th>
+                                   </tr>
 
-                  
-	          <?php 
-                        $i=0;
-							          $dataReader=Seguimientos::getSearchNuri($nuri,0);
-							          foreach($dataReader as $row) {
-                          $i++;
-							            //$total_contrato=$total_contrato+$row['total_contrato'];
-							        ?>	
+                                        <?php
+                                             $i=0;
+                                             $dataReader=Seguimientos::getSeguimientoHojaRuta($nuri,0);
+                                             foreach($dataReader as $row) {
+                                             $i++;
+                                        ?>
 							       <tr>
 						         	<td rowspan="2">
-                           <div class="numero_copia">
-                              <?php
-                                  if ($row['copia_padre']=='0') { $numero=''; }
-                                  else { $numero=$row['copia_padre']; }
-                                  echo $numero;
-                               ?>
-                            </div>
-						         		<?=$row['usuario_origen']?>
+                                       <div class="numero_copia">
+                                          <?php
+                                              if ($row['copia_padre']=='0') { $numero=''; }
+                                              else { $numero=$row['copia_padre']; }
+                                              echo $numero;
+                                           ?>
+                                        </div>
+                                        <?=$row['nombre_derivado_por']?><br>
+                                        <b style="font-size: 8.5pt; color: #0b3e6f;"><i>(<?=$row['cargo_derivado_por']?>)</i></b><br>
+                                        <?=$row['area_derivado']?>
 						         	</td>	
 						           	<td rowspan="2">
-                            <div class="numero_copia">
-                              <?=$row['numero_copia']?>
-                            </div>
+                                        <div class="numero_copia">
+                                          <?=$row['numero_copia']?>
+                                        </div>
 
-						           		<?=$row['usuario_destino']?>
+                                        <?=$row['nombre_recibido_por']?><br>
+                                        <b style="font-size: 8.5pt; color: #0b3e6f;"><i>(<?=$row['cargo_recibido_por']?>)</i></b><br>
+                                        <?=$row['area_recibido']?>
+
 						           	</td>
-						           	<td><?=Yii::$app->formatter->asDate($row['f_derivacion'], 'medium')." - ".$row['h_derivacion']?></td>
-						           	<td><?=Yii::$app->formatter->asDate($row['f_recepcion'], 'medium')." - ".$row['h_recepcion']?></td>
+						           	<td>
+                                        <?=$row['fecha_hora_derivacion']?>
+                                        <?php //=Yii::$app->formatter->asDate($row['f_derivacion'], 'medium')." - ".$row['h_derivacion']?>
+                                    </td>
+						           	<td>
+                                        <?=$row['fecha_hora_recepcion']?>
+                                        <?php //=Yii::$app->formatter->asDate($row['f_recepcion'], 'medium')." - ".$row['h_recepcion']?>
+                                    </td>
 						           	<td><?=$row['accion']?></td>
 						           	<td>
-                            <?php
-                              
-                              if ($row['fk_estado']==6) {
+                                            <?php
 
-                                //echo '<i class="fa fa-archive"></i> '.$row['estado'];
-                                echo Tooltip::widget([
-                                        'content' => "?",
-                                        'title' => "<div>Para ver el contenido del <b>ARCHIVO</b>,<br> click en el <b>ENLACE</b></div>",
-                                        'size' => Tooltip::SIZE_LARGE
-                                    ])." "; 
-                                
-                                 echo Html::a("<b><i class='fa fa-archive'></i> ".$row['estado']."</b>", $row['id_seguimiento'], [
-                                        'data-toggle' => 'modal',
-                                        'data-target' => '#archivo-modal',
-                                        'class' => 'data-archivo',
-                                        'data-id' => $row['id_seguimiento'],
-                                    ]);
-                                
-                                
-                                /*echo CHtml::ajaxLink('<i class="fa fa-archive"></i> '.$row['estado'],        
-                                      $this->createUrl('Seguimientos/viewDetalleArchivo', array("id"=>$row['id_seguimiento'])),
-                                    array(
-                                        'success'=>'function(r){$("#juiDialog3").html(r).dialog("open"); return false;}'
-                                    ),
-                                    array('id'=>'showJuiDialog3'.$i, 'style'=>'color:#0174DF; font-weight: bold;') // not very useful, but hey...
-                                    );*/ echo "<br>";
+                                              if ($row['id_estado_seguimiento']==6) {
 
-                                $confirmado=' ';
-                              }
-                              else{
-                                echo $row['estado'];
-                                if ($row['confirmado']==1) {  $confirmado=' ';  }
-                              else{ $confirmado='<br> <i style="color:red; font-size:11px;">Sin confirmar</i>'; } 
+                                                //echo '<i class="fa fa-archive"></i> '.$row['estado'];
+                                                echo Tooltip::widget([
+                                                        'content' => "?",
+                                                        'title' => "<div>Para ver el contenido del <b>ARCHIVO</b>,<br> click en el <b>ENLACE</b></div>",
+                                                        'size' => Tooltip::SIZE_LARGE
+                                                    ])." ";
 
-                              }
+                                                 echo Html::a("<b><i class='fa fa-archive'></i> ".$row['estado_seguimiento']."</b>", $row['id_seguimiento'], [
+                                                        'data-toggle' => 'modal',
+                                                        'data-target' => '#archivo-modal',
+                                                        'class' => 'data-archivo',
+                                                        'data-id' => $row['id_seguimiento'],
+                                                    ]);
+                                                 echo "<br>";
 
-                              echo $confirmado;
+                                                $confirmado=' ';
+                                              }
+                                              else{
+                                                echo $row['estado_seguimiento'];
+                                                if ($row['confirmado']==1) {  $confirmado=' ';  }
+                                              else{ $confirmado='<br> <i style="color:red; font-size:11px;">Sin confirmar</i>'; }
 
-                            ?>
-                              
-                        </td>
-			<td>
-                            <?php 
-                    
-                    
-                          if (Seguimientos::countSeguimientoHojaRuta($row['id_seguimiento'])>0) { 
+                                              }
 
-                              $dataReader=Seguimientos::getCiteHojaRuta($row['id_seguimiento']);
-                              foreach($dataReader as $row2) {   
-                                $num3=rand(111111,999999);
-                                  $i++;
-                                  //echo $row2['codigo'];
-                                  
-                                  echo Tooltip::widget([
-                                        'content' => "?",
-                                        'title' => "<div>Para ver el contenido del documento, click en el número de <b>CITE</b></div>",
-                                        'size' => Tooltip::SIZE_LARGE
-                                    ]);
-                                  
-                                  
-                                  echo Html::a(" <b>".$row2['codigo']."</b>", $row2['fk_documento'], [
-                                        'data-toggle' => 'modal',
-                                        'data-target' => '#update-modal',
-                                        'class' => 'data-update',
-                                        'data-id' => $row2['fk_documento'],
-                                    ]);
-                                  
-                                  
-                                  /*echo CHtml::ajaxLink($row2['codigo'],
-                                    $this->createUrl('Seguimientos/viewDocumentSeguimiento', array("id"=>$row2['fk_documento'])),
-                                  array(
-                                      'success'=>'function(r){$("#juiDialog3").html(r).dialog("open"); return false;}'
-                                  ),
-                                  array('id'=>'showJuiDialog'.$num3, 'style'=>'color:#0174DF; font-weight: bold;') // not very useful, but hey...
-                                  );*/ echo "<br>";
+                                              echo $confirmado;
+
+                                            ?>
+
+                                    </td>
+                                    <td>
+                                            <?php
 
 
-                              } // fin foreach
-                          } // fin if
-                          else{
-                             echo ""; 
-                          }
-                          ?>        
-                        </td>
-						        </tr>
-						        <tr>
-						        	<td colspan="5"><b><u>PROVE&Iacute;DO:</u> </b><?=$row['proveido']?></td>
-						        </tr>
-							        <?php 
+                                              if (Seguimientos::countSeguimientoHojaRuta($row['id_seguimiento'])>0) {
+
+                                                  $dataReader=Seguimientos::getCiteHojaRuta($row['id_seguimiento']);
+                                                  foreach($dataReader as $row2) {
+                                                    $num3=rand(111111,999999);
+                                                      $i++;
+                                                      //echo $row2['codigo'];
+
+                                                      echo Tooltip::widget([
+                                                            'content' => "?",
+                                                            'title' => "<div>Para ver el contenido del documento, click en el número de <b>CITE</b></div>",
+                                                            'size' => Tooltip::SIZE_LARGE
+                                                        ]);
+
+                                                      echo Html::a(" <b>".$row2['codigo']."</b>", $row2['fk_documento'], [
+                                                            'data-toggle' => 'modal',
+                                                            'data-target' => '#update-modal',
+                                                            'class' => 'data-update',
+                                                            'data-id' => $row2['fk_documento'],
+                                                        ]);
+
+                                                      echo "<br>";
+
+                                                  } // fin foreach
+                                              } // fin if
+                                              else{
+                                                 echo "";
+                                              }
+                                              ?>
+                                    </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="5"><b><u>PROVE&Iacute;DO:</u> </b><?=$row['proveido']?></td>
+                                    </tr>
+							            <?php
 				        	
 							        		} //foreach($dataReader as $row) {
 							        	?>

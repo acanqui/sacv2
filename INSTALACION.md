@@ -179,6 +179,11 @@ Antes de aplicar cambios en producción, se recomienda probarlos en un entorno d
 **Estado de documentación:** pendiente de completar las versiones exactas del entorno y los procedimientos específicos de restauración de la base de datos.
 
 
+### 13. Habilitar la depuracion de codigo fuente
+
+Para habilitar la depuracion de codigo desde el navegador se debe ejecutar esta direccion:
+
+http://localhost:8082/index.php?XDEBUG_SESSION_START=PHPSTORM
 
 
 

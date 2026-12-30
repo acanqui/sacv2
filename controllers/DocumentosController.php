@@ -1438,6 +1438,30 @@ public function actionReportecitearchivo($id_area, $tipo, $gestion)
         return $this->redirect(['index']);
     }
 
+    public function actionAnularcite($id_documento)
+    {
+        /*$this->findModel($id)->delete();
+        return $this->redirect(['index']);*/
+
+        $model = $this->findModel($id_documento);
+        $model->fk_estado_documento=3;
+
+        if($model->save()){
+
+            Yii::$app->session->setFlash('success', "El CITE <b>".$model->codigo."</b> se anulo correctamente.");
+
+            return $this->redirect(['admintipo',
+                                            'gestion' => $model->gestion,
+                                            'tipo' => $model->fk_tipo_documento,
+                                   ]);
+        }
+        else{
+            //echo "error";
+            Yii::$app->session->setFlash('error', "Error al anular el CITE <b>".$model->codigo."</b>, comuniquese con el administrador del Sistema S.A.C.");
+        }
+
+    }
+
     /**
      * Finds the Documentos model based on its primary key value.
      * If the model is not found, a 404 HTTP exception will be thrown.
